@@ -10,13 +10,13 @@
 </div>
 
 <!-- =========================================
-     👻 CONTRIBUTION PAC-MAN GAME 👻
+     🧱 CONTRIBUTION BREAKOUT GAME 🧱
 ========================================== -->
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/pacman-contribution-graph-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/pacman-contribution-graph.svg">
-    <img alt="GitHub Contribution Pac-Man Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/pacman-contribution-graph-dark.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-light.svg">
+    <img alt="GitHub Contribution Breakout Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-dark.svg" width="100%" />
   </picture>
 </div>
 

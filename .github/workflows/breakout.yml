@@ -1,0 +1,98 @@
+name: Generate Breakout Contribution Grid
+
+on:
+  schedule:
+    # Run automatically every 12 hours
+    - cron: "0 */12 * * *"
+
+  # Allows manual triggering from the Actions tab
+  workflow_dispatch:
+
+  # Run on push to main when workflow or README changes
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/breakout.yml"
+      - "README.md"
+
+concurrency:
+  group: breakout-contribution-graph
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate GitHub Contribution Grid Breakout
+        uses: cyprieng/github-breakout@v1
+        with:
+          github_username: ${{ github.repository_owner }}
+          output_path: dist
+
+      - name: Apply rainbow color-shift & hide empty bricks
+        shell: python3 {0}
+        run: |
+          import os, re
+
+          rainbow_css = (
+              ".c0{display:none}"
+              "@keyframes rainbowShift{"
+              "0%{filter:hue-rotate(0deg)}"
+              "100%{filter:hue-rotate(360deg)}"
+              "}"
+              ".c1,.c2,.c3,.c4,use[fill],rect[fill],circle[fill]{"
+              "animation:rainbowShift 10s linear infinite"
+              "}"
+          )
+
+          empty_colors = {"#151b23", "#ebedf0"}
+          anim_re = re.compile(r'<animate attributeName="fill" values="([^"]+)"')
+
+          def hide_hit_brick(match):
+              vals = [
+                  "0" if c.strip().lower() in empty_colors else "1"
+                  for c in match.group(1).split(";")
+              ]
+              return f'<animate attributeName="opacity" values="{";".join(vals)}"'
+
+          renames = {
+              "dist/dark.svg": "dist/breakout-dark.svg",
+              "dist/light.svg": "dist/breakout-light.svg",
+          }
+
+          for src, dst in renames.items():
+              with open(src, "r", encoding="utf-8") as f:
+                  svg = f.read()
+
+              svg = anim_re.sub(hide_hit_brick, svg)
+
+              if "</style>" in svg:
+                  svg = svg.replace("</style>", rainbow_css + "</style>", 1)
+              else:
+                  svg = re.sub(
+                      r"(<svg\b[^>]*>)",
+                      r"\1<style>" + rainbow_css + "</style>",
+                      svg,
+                      count=1,
+                  )
+
+              with open(dst, "w", encoding="utf-8") as f:
+                  f.write(svg)
+              os.remove(src)
+              print(f"Generated clean rainbow Breakout SVG: {dst}")
+
+      - name: Push Breakout SVG to output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
