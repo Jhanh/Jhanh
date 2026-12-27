@@ -50,21 +50,28 @@ jobs:
           from PIL import Image, ImageChops
           from gh_space_shooter.github_client import GitHubClient
           from gh_space_shooter.game import Animator, RandomStrategy
+          import gh_space_shooter.game.game_state as game_state_mod
+          import gh_space_shooter.game.drawables.bullet as bullet_mod
+          import gh_space_shooter.game.drawables.ship as ship_mod
 
           username = os.environ["GH_USERNAME"]
           token = os.environ["GH_TOKEN"]
           out_path = "dist/space-shooter.webp"
 
+          # Authentic arcade game feel at true 1.0x real-time (30 FPS):
+          # nimble ship + crisp fast bullets, with natural ~3 shots/sec fire rate
+          ship_mod.SHIP_SPEED = 12.5
+          bullet_mod.BULLET_SPEED = 10.5
+          game_state_mod.SHIP_SHOOT_COOLDOWN = 0.33
+
           with GitHubClient(token) as client:
               data = client.get_contribution_graph(username)
 
-          # Render directly from lossless RGB frames at smooth 35 FPS
-          # with chill 0.5x physics speed (2.4x slower than previous 1.2x, 6x slower than library's 3.0x)
-          fps = 35
+          fps = 30
           animator = Animator(data, RandomStrategy(), fps=fps, watermark=False)
-          animator.delta_time = 0.5 / fps
-          frame_duration_ms = round(1000 / fps)  # 29 ms (~35 FPS)
-          cycle_frames = fps * 10                # 10 seconds per full rainbow cycle
+          animator.delta_time = 1.0 / fps
+          frame_duration_ms = 1000 // fps  # 33 ms (~30 FPS true smoothness)
+          cycle_frames = fps * 10          # 10 seconds per full rainbow cycle
 
           frames = []
           for idx, frame in enumerate(animator.generate_frames()):

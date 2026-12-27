@@ -13,7 +13,7 @@
      🚀 CONTRIBUTION SPACE SHOOTER GAME 🚀
 ========================================== -->
 <div align="center">
-  <img alt="GitHub Contribution Space Shooter Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/space-shooter.webp" width="100%" />
+  <img alt="GitHub Contribution Space Shooter Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/space-shooter.webp?v=4" />
 </div>
 
 <!-- =========================================
