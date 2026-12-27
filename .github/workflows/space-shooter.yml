@@ -58,13 +58,13 @@ jobs:
           with GitHubClient(token) as client:
               data = client.get_contribution_graph(username)
 
-          # Render directly from lossless RGB frames at true 30 FPS
-          # with calm 1.2x physics speed (library default is 3.0x)
-          fps = 30
+          # Render directly from lossless RGB frames at smooth 35 FPS
+          # with chill 0.5x physics speed (2.4x slower than previous 1.2x, 6x slower than library's 3.0x)
+          fps = 35
           animator = Animator(data, RandomStrategy(), fps=fps, watermark=False)
-          animator.delta_time = 1.2 / fps
-          frame_duration_ms = 1000 // fps  # 33 ms (~30 FPS)
-          cycle_frames = fps * 10          # 10 seconds per full rainbow cycle
+          animator.delta_time = 0.5 / fps
+          frame_duration_ms = round(1000 / fps)  # 29 ms (~35 FPS)
+          cycle_frames = fps * 10                # 10 seconds per full rainbow cycle
 
           frames = []
           for idx, frame in enumerate(animator.generate_frames()):
