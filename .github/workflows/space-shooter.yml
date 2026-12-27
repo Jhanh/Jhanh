@@ -36,60 +36,68 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate GitHub Contribution Space Shooter
+      - name: Install gh-space-shooter
+        run: pip install --quiet gh-space-shooter
+
+      - name: Generate crisp lossless rainbow Space Shooter WebP
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p dist
-          pip install --quiet gh-space-shooter
-          gh-space-shooter "${{ github.repository_owner }}" \
-            --output dist/space-shooter.webp \
-            --strategy random \
-            --fps 45
-
-      - name: Apply continuous rainbow color-shift effect
+          GH_USERNAME: ${{ github.repository_owner }}
         shell: bash
         run: |
           python3 - <<'PY'
-          from PIL import Image, ImageChops, ImageSequence
+          import os
+          from PIL import Image, ImageChops
+          from gh_space_shooter.github_client import GitHubClient
+          from gh_space_shooter.game import Animator, RandomStrategy
 
-          path = "dist/space-shooter.webp"
-          frame_duration_ms = 42  # ~24 FPS playback (~0.53x slower, chill & cinema-smooth)
-          cycle_frames = 240      # ~10 seconds per full rainbow cycle
+          username = os.environ["GH_USERNAME"]
+          token = os.environ["GH_TOKEN"]
+          out_path = "dist/space-shooter.webp"
+
+          with GitHubClient(token) as client:
+              data = client.get_contribution_graph(username)
+
+          # Render directly from lossless RGB frames at true 30 FPS
+          # with calm 1.2x physics speed (library default is 3.0x)
+          fps = 30
+          animator = Animator(data, RandomStrategy(), fps=fps, watermark=False)
+          animator.delta_time = 1.2 / fps
+          frame_duration_ms = 1000 // fps  # 33 ms (~30 FPS)
+          cycle_frames = fps * 10          # 10 seconds per full rainbow cycle
 
           frames = []
+          for idx, frame in enumerate(animator.generate_frames()):
+              hsv = frame.convert("RGB").convert("HSV")
+              h, s, v = hsv.split()
 
-          with Image.open(path) as img:
-              for idx, frame in enumerate(ImageSequence.Iterator(img)):
-                  hsv = frame.convert("RGB").convert("HSV")
-                  h, s, v = hsv.split()
+              shift = (idx * 256 // cycle_frames) & 255
+              h_shifted = h.point(lambda x, sh=shift: (x + sh) & 255)
 
-                  shift = (idx * 256 // cycle_frames) & 255
-                  h_shifted = h.point(lambda x, sh=shift: (x + sh) & 255)
+              # Shift hue only on colored elements (enemies, ship, bullets, explosions),
+              # keeping #0d1117 background, #161b22 empty cells, and white stars untouched.
+              s_mask = s.point(lambda x: 255 if x > 60 else 0)
+              v_mask = v.point(lambda x: 255 if x > 50 else 0)
+              mask = ImageChops.darker(s_mask, v_mask)
 
-                  # Shift hue only on colored game elements (enemies, ship, bullets, explosions),
-                  # keeping dark space background (#0d1117), empty cells (#161b22), and white stars untouched.
-                  s_mask = s.point(lambda x: 255 if x > 60 else 0)
-                  v_mask = v.point(lambda x: 255 if x > 50 else 0)
-                  mask = ImageChops.darker(s_mask, v_mask)
+              h_final = Image.composite(h_shifted, h, mask)
+              frames.append(Image.merge("HSV", (h_final, s, v)).convert("RGB"))
 
-                  h_final = Image.composite(h_shifted, h, mask)
-                  out_frame = Image.merge("HSV", (h_final, s, v)).convert("RGB")
-                  frames.append(out_frame)
-
+          os.makedirs("dist", exist_ok=True)
           if frames:
               frames[0].save(
-                  path,
+                  out_path,
                   format="WEBP",
                   save_all=True,
                   append_images=frames[1:],
                   duration=frame_duration_ms,
                   loop=0,
-                  lossless=False,
-                  quality=85,
+                  lossless=True,
+                  quality=75,
                   method=4,
               )
-              print(f"Applied rainbow color-shift across {len(frames)} frames -> {path}")
+              size_kb = os.path.getsize(out_path) / 1024
+              print(f"Saved lossless rainbow WebP: {len(frames)} frames, {size_kb:.1f} KB -> {out_path}")
           PY
 
       - name: Push Space Shooter WebP to output branch
