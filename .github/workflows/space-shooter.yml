@@ -29,20 +29,23 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Prepare output directory
-        run: mkdir -p dist
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
 
       - name: Generate GitHub Contribution Space Shooter
-        uses: czl9707/gh-space-shooter@v2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          username: ${{ github.repository_owner }}
-          output-path: dist/space-shooter.webp
-          strategy: column
-          fps: 40
-          no-commit: "true"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          pip install --quiet gh-space-shooter
+          gh-space-shooter "${{ github.repository_owner }}" \
+            --output dist/space-shooter.webp \
+            --strategy column \
+            --fps 40
 
       - name: Apply continuous rainbow color-shift effect
         shell: bash
@@ -91,7 +94,7 @@ jobs:
           PY
 
       - name: Push Space Shooter WebP to output branch
-        uses: crazy-max/ghaction-github-pages@v4
+        uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: output
           build_dir: dist
