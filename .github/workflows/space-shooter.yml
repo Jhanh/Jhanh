@@ -44,8 +44,8 @@ jobs:
           pip install --quiet gh-space-shooter
           gh-space-shooter "${{ github.repository_owner }}" \
             --output dist/space-shooter.webp \
-            --strategy column \
-            --fps 40
+            --strategy random \
+            --fps 45
 
       - name: Apply continuous rainbow color-shift effect
         shell: bash
@@ -54,14 +54,13 @@ jobs:
           from PIL import Image, ImageChops, ImageSequence
 
           path = "dist/space-shooter.webp"
-          cycle_frames = 400  # 10 seconds per full rainbow cycle at 40 FPS
+          frame_duration_ms = 42  # ~24 FPS playback (~0.53x slower, chill & cinema-smooth)
+          cycle_frames = 240      # ~10 seconds per full rainbow cycle
 
           frames = []
-          durations = []
 
           with Image.open(path) as img:
               for idx, frame in enumerate(ImageSequence.Iterator(img)):
-                  durations.append(frame.info.get("duration", 25))
                   hsv = frame.convert("RGB").convert("HSV")
                   h, s, v = hsv.split()
 
@@ -84,7 +83,7 @@ jobs:
                   format="WEBP",
                   save_all=True,
                   append_images=frames[1:],
-                  duration=durations,
+                  duration=frame_duration_ms,
                   loop=0,
                   lossless=False,
                   quality=85,
