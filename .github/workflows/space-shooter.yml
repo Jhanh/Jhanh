@@ -1,0 +1,99 @@
+name: Generate Space Shooter Contribution Grid
+
+on:
+  schedule:
+    # Run automatically every 12 hours (off-peak minute to avoid cron congestion)
+    - cron: "29 */12 * * *"
+
+  # Allows manual triggering from the Actions tab
+  workflow_dispatch:
+
+  # Run on push to main when workflow or README changes
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/space-shooter.yml"
+      - "README.md"
+
+concurrency:
+  group: space-shooter-contribution-graph
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare output directory
+        run: mkdir -p dist
+
+      - name: Generate GitHub Contribution Space Shooter
+        uses: czl9707/gh-space-shooter@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.repository_owner }}
+          output-path: dist/space-shooter.webp
+          strategy: column
+          fps: 40
+          no-commit: "true"
+
+      - name: Apply continuous rainbow color-shift effect
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageChops, ImageSequence
+
+          path = "dist/space-shooter.webp"
+          cycle_frames = 400  # 10 seconds per full rainbow cycle at 40 FPS
+
+          frames = []
+          durations = []
+
+          with Image.open(path) as img:
+              for idx, frame in enumerate(ImageSequence.Iterator(img)):
+                  durations.append(frame.info.get("duration", 25))
+                  hsv = frame.convert("RGB").convert("HSV")
+                  h, s, v = hsv.split()
+
+                  shift = (idx * 256 // cycle_frames) & 255
+                  h_shifted = h.point(lambda x, sh=shift: (x + sh) & 255)
+
+                  # Shift hue only on colored game elements (enemies, ship, bullets, explosions),
+                  # keeping dark space background (#0d1117), empty cells (#161b22), and white stars untouched.
+                  s_mask = s.point(lambda x: 255 if x > 60 else 0)
+                  v_mask = v.point(lambda x: 255 if x > 50 else 0)
+                  mask = ImageChops.darker(s_mask, v_mask)
+
+                  h_final = Image.composite(h_shifted, h, mask)
+                  out_frame = Image.merge("HSV", (h_final, s, v)).convert("RGB")
+                  frames.append(out_frame)
+
+          if frames:
+              frames[0].save(
+                  path,
+                  format="WEBP",
+                  save_all=True,
+                  append_images=frames[1:],
+                  duration=durations,
+                  loop=0,
+                  lossless=False,
+                  quality=85,
+                  method=4,
+              )
+              print(f"Applied rainbow color-shift across {len(frames)} frames -> {path}")
+          PY
+
+      - name: Push Space Shooter WebP to output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

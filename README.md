@@ -10,14 +10,10 @@
 </div>
 
 <!-- =========================================
-     🧱 CONTRIBUTION BREAKOUT GAME 🧱
+     🚀 CONTRIBUTION SPACE SHOOTER GAME 🚀
 ========================================== -->
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-light.svg">
-    <img alt="GitHub Contribution Breakout Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/breakout-dark.svg" width="100%" />
-  </picture>
+  <img alt="GitHub Contribution Space Shooter Animation" src="https://raw.githubusercontent.com/Jhanh/Jhanh/output/space-shooter.webp" width="100%" />
 </div>
 
 <!-- =========================================
